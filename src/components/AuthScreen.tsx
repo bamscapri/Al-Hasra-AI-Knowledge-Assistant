@@ -25,11 +25,25 @@ interface PublicInstitutionOption {
 
 interface AuthScreenProps {
   bootstrapped: boolean;
+  serverWarning?: string | null;
+  onRetryConnection?: () => void;
   onAuthenticated: (user: UserProfile, token: string) => void;
 }
 
-export function AuthScreen({ bootstrapped, onAuthenticated }: AuthScreenProps) {
+export function AuthScreen({
+  bootstrapped,
+  serverWarning,
+  onRetryConnection,
+  onAuthenticated,
+}: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>(bootstrapped ? 'login' : 'bootstrap');
+
+  useEffect(() => {
+    setMode((prev) => {
+      if (prev === 'forgot-password' || prev === 'forgot-account') return prev;
+      return bootstrapped ? 'login' : 'bootstrap';
+    });
+  }, [bootstrapped]);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -249,6 +263,24 @@ export function AuthScreen({ bootstrapped, onAuthenticated }: AuthScreenProps) {
             <h2 className="font-display text-2xl font-bold text-[#0F2342]">{headingText}</h2>
             <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">{subtitleText}</p>
           </div>
+
+          {serverWarning && !error && (
+            <div
+              role="alert"
+              className="mb-5 p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-2"
+            >
+              <p className="leading-relaxed">{serverWarning}</p>
+              {onRetryConnection && (
+                <button
+                  type="button"
+                  onClick={onRetryConnection}
+                  className="font-semibold underline text-[#6B4A19] hover:text-[#4A3210] cursor-pointer"
+                >
+                  Coba hubungkan ulang ke server
+                </button>
+              )}
+            </div>
+          )}
 
           {error && (
             <div

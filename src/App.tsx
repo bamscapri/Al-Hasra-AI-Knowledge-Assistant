@@ -85,6 +85,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export default function App() {
   const [bootstrapped, setBootstrapped] = useState<boolean | null>(null);
+  const [apiWarning, setApiWarning] = useState<string | null>(null);
   const [realUser, setRealUser] = useState<UserProfile | null>(null);
   const [effectiveUser, setEffectiveUser] = useState<UserProfile | null>(null);
   const [activePage, setActivePage] = useState<AppNavPage>('dashboard');
@@ -96,10 +97,31 @@ export default function App() {
   const [viewerDocId, setViewerDocId] = useState<string | null>(null);
   const [viewerExcerpt, setViewerExcerpt] = useState<string | undefined>(undefined);
 
+  const checkServerStatus = async () => {
+    setApiWarning(null);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const res = await apiFetch<{ bootstrapped: boolean }>('/api/auth/status');
+        setBootstrapped(res.bootstrapped);
+        setApiWarning(null);
+        return;
+      } catch (err) {
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 900));
+          continue;
+        }
+        setBootstrapped((prev) => (prev === null ? true : prev));
+        setApiWarning(
+          err instanceof Error
+            ? err.message
+            : 'Server API belum merespons. Silakan muat ulang halaman.',
+        );
+      }
+    }
+  };
+
   useEffect(() => {
-    apiFetch<{ bootstrapped: boolean }>('/api/auth/status')
-      .then((res) => setBootstrapped(res.bootstrapped))
-      .catch(() => setBootstrapped(false));
+    void checkServerStatus();
   }, []);
 
   const handleAuthenticated = (user: UserProfile, token: string) => {
@@ -167,7 +189,14 @@ export default function App() {
   }
 
   if (!realUser || !effectiveUser) {
-    return <AuthScreen bootstrapped={bootstrapped} onAuthenticated={handleAuthenticated} />;
+    return (
+      <AuthScreen
+        bootstrapped={bootstrapped}
+        serverWarning={apiWarning}
+        onRetryConnection={() => void checkServerStatus()}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
   }
 
   const visibleNav = NAV_ITEMS.filter((item) => item.isVisible(effectiveUser.role));

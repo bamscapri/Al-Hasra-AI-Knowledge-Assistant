@@ -40,6 +40,10 @@ test('Seluruh endpoint autentikasi, pemulihan akun, pengguna, dokumen, dan tata 
     };
 
     // 1. Public endpoints
+    const healthRes = await req('GET', '/api/health');
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.json.ok, true);
+
     const statusRes = await req('GET', '/api/auth/status');
     assert.equal(statusRes.status, 200);
     assert.equal(statusRes.json.bootstrapped, false);

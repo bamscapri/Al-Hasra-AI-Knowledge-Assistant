@@ -109,6 +109,10 @@ export async function createApp(options?: { disableVite?: boolean }) {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '5mb' }));
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, service: 'alhasra-knowledge-assistant' });
+  });
+
   app.use('/api', ensureSeedMiddleware);
 
   // ==================== AUTH ROUTES ====================
